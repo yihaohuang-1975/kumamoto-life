@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>熊本暮らし｜Kumamoto Life</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --ink:        #18140d;
+      --paper:      #faf7f2;
+      --warm:       #f0ebe0;
+      --mist:       #e4ddd0;
+      --gold:       #b8923a;
+      --gold-light: #d4aa5a;
+      --matcha:     #4e6e40;
+      --ume:        #a04848;
+      --asagi:      #3a6e8a;
+      --murasaki:   #6a4e7e;
+      --saffron:    #c07820;
+      --shadow:     rgba(24,20,13,0.12);
+      --card-bg:    #ffffff;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.7;
+    }
+
+    /* ══ NOISE TEXTURE OVERLAY ══ */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9998;
+      opacity: 0.4;
+    }
+
+    /* ══ HEADER ══ */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: var(--ink);
+      border-bottom: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2.5rem;
+      height: 62px;
+    }
+
+    .site-name {
+      display: flex;
+      align-items: baseline;
+      gap: 0.9rem;
+    }
+
+    .site-name h1 {
+      font-family: 'Shippori Mincho', serif;
+      font-weight: 600;
+      font-size: 1.25rem;
+      color: var(--gold-light);
+      letter-spacing: 0.18em;
+    }
+
+    .site-name span {
+      font-size: 0.68rem;
+      letter-spacing: 0.22em;
+      color: #888;
+      text-transform: uppercase;
+    }
+
+    nav {
+      display: flex;
+      gap: 0.2rem;
+    }
+
+    nav a {
+      color: #aaa;
+      text-decoration: none;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      padding: 6px 12px;
+      border-radius: 2px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    nav a:hover { color: var(--paper); background: rgba(255,255,255,0.08); }
+    nav a.active { color: var(--gold-light); }
+
+    /* ══ HERO ══ */
+    .hero {
+      position: relative;
+      height: 480px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      padding: 3rem 3.5rem;
+      background: linear-gradient(135deg, #1a2818 0%, #0d1f2d 50%, #1a1208 100%);
+    }
+
+    .hero-bg-pattern {
+      position: absolute;
+      inset: 0;
+      opacity: 0.07;
+      background-image:
+        repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(184,146,58,0.5) 40px, rgba(184,146,58,0.5) 41px),
+        repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(184,146,58,0.5) 40px, rgba(184,146,58,0.5) 41px);
+    }
+
+    .hero-deco {
+      position: absolute;
+      right: 3rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Shippori Mincho', serif;
+      font-size: 9rem;
+      font-weight: 600;
+      color: rgba(184,146,58,0.08);
+      letter-spacing: -0.05em;
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .hero-content { position: relative; z-index: 1; }
+
+    .hero-eyebrow {
+      font-size: 0.7rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .hero-eyebrow::before {
+      content: '';
+      width: 30px;
+      height: 1px;
+      background: var(--gold);
+    }
+
+    .hero h2 {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 3.2rem;
+      font-weight: 400;
+      color: var(--paper);
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      letter-spacing: 0.05em;
+    }
+
+    .hero p {
+      font-size: 0.88rem;
+      color: #aaa;
+      letter-spacing: 0.08em;
+      max-width: 440px;
+    }
+
+    /* ══ CATEGORY NAV ══ */
+    .cat-nav {
+      background: var(--warm);
+      border-bottom: 1px solid var(--mist);
+      padding: 0 2.5rem;
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .cat-nav::-webkit-scrollbar { display: none; }
+
+    .cat-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 1rem 1.4rem;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      color: #888;
+      cursor: pointer;
+      border: none;
+      background: none;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+      white-space: nowrap;
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+    }
+
+    .cat-btn:hover { color: var(--ink); }
+    .cat-btn.active { color: var(--ink); border-bottom-color: var(--gold); font-weight: 700; }
+
+    .cat-icon { font-size: 1.1rem; }
+
+    /* ══ SECTIONS ══ */
+    .section {
+      display: none;
+      padding: 3rem 2.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      animation: fadeUp 0.4s ease;
+    }
+
+    .section.visible { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform: translateY(16px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      gap: 1.2rem;
+      margin-bottom: 2.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--mist);
+    }
+
+    .section-icon-big {
+      font-size: 2.8rem;
+      line-height: 1;
+    }
+
+    .section-meta { flex: 1; }
+
+    .section-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 0.3rem;
+    }
+
+    .section-title {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 1.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0.05em;
+    }
+
+    .section-count {
+      font-size: 0.75rem;
+      color: #aaa;
+      letter-spacing: 0.1em;
+    }
+
+    /* ══ CARD GRID ══ */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--mist);
+      border-radius: 6px;
+      overflow: hidden;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 32px var(--shadow);
+      border-color: transparent;
+    }
+
+    .card-thumb {
+      height: 180px;
+      background: var(--warm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-thumb::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.15) 100%);
+    }
+
+    .card-thumb.food    { background: linear-gradient(135deg, #fdf0e0, #f5ddb0); }
+    .card-thumb.cloth   { background: linear-gradient(135deg, #f0e8f5, #dcc8ee); }
+    .card-thumb.house   { background: linear-gradient(135deg, #e8f0f5, #c8dce8); }
+    .card-thumb.move    { background: linear-gradient(135deg, #e8f5e8, #c8e8c8); }
+    .card-thumb.edu     { background: linear-gradient(135deg, #f5f0e0, #e8d8a8); }
+    .card-thumb.play    { background: linear-gradient(135deg, #f5e8e8, #e8c8c8); }
+
+    .card-tag {
+      position: absolute;
+      top: 0.7rem;
+      left: 0.7rem;
+      z-index: 1;
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 2px;
+      font-weight: 700;
+    }
+
+    .tag-food    { background: #fef3c7; color: var(--saffron); }
+    .tag-cloth   { background: #f3e8ff; color: var(--murasaki); }
+    .tag-house   { background: #dbeafe; color: var(--asagi); }
+    .tag-move    { background: #dcfce7; color: var(--matcha); }
+    .tag-edu     { background: #fef9c3; color: #7c6a00; }
+    .tag-play    { background: #fee2e2; color: var(--ume); }
+
+    .card-body { padding: 1.1rem 1.2rem 1.3rem; }
+
+    .card-date {
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      color: #bbb;
+      margin-bottom: 0.35rem;
+    }
+
+    .card-title {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 0.4rem;
+      line-height: 1.4;
+    }
+
+    .card-desc {
+      font-size: 0.78rem;
+      color: #777;
+      line-height: 1.6;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.7rem 1.2rem;
+      border-top: 1px solid var(--warm);
+      font-size: 0.7rem;
+      color: #bbb;
+    }
+
+    .card-loc { display: flex; align-items: center; gap: 4px; }
+
+    /* ══ YOUTUBE MODAL ══ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(18,14,8,0.85);
+      z-index: 9000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--ink);
+      border: 1px solid #333;
+      border-radius: 6px;
+      width: min(760px, 95vw);
+      overflow: hidden;
+      animation: fadeUp 0.3s ease;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.4rem;
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    .modal-title {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 1rem;
+      color: var(--gold-light);
+      letter-spacing: 0.05em;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #666;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 2px;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover { color: var(--paper); }
+
+    .modal-video {
+      width: 100%;
+      aspect-ratio: 16/9;
+    }
+
+    .modal-info {
+      padding: 1.2rem 1.4rem;
+    }
+
+    .modal-desc {
+      font-size: 0.82rem;
+      color: #888;
+      line-height: 1.7;
+      margin-bottom: 0.8rem;
+    }
+
+    .modal-meta {
+      display: flex;
+      gap: 1.5rem;
+      font-size: 0.72rem;
+      color: #555;
+    }
+
+    /* ══ MAP SECTION ══ */
+    #cycling-map {
+      height: 460px;
+      border-radius: 4px;
+      border: 1px solid var(--mist);
+      margin-bottom: 2rem;
+    }
+
+    .route-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 2rem;
+    }
+
+    .route-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--mist);
+      background: white;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--ink);
+    }
+
+    .route-pill:hover, .route-pill.active {
+      border-color: var(--matcha);
+      background: #f0f7ec;
+      color: var(--matcha);
+    }
+
+    .pill-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ══ ABOUT ══ */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: start;
+    }
+
+    .about-text p {
+      font-size: 0.88rem;
+      color: #666;
+      line-height: 1.9;
+      margin-bottom: 1rem;
+    }
+
+    .about-cats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+    }
+
+    .about-cat {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.9rem 1rem;
+      background: white;
+      border: 1px solid var(--mist);
+      border-radius: 4px;
+      font-size: 0.82rem;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .about-cat:hover {
+      border-color: var(--gold);
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .about-cat-icon { font-size: 1.5rem; }
+    .about-cat-label { font-size: 0.68rem; color: #aaa; letter-spacing: 0.1em; }
+
+    /* ══ EMPTY STATE ══ */
+    .empty-state {
+      text-align: center;
+      padding: 5rem 2rem;
+      color: #bbb;
+    }
+
+    .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.5; }
+    .empty-text { font-size: 0.85rem; letter-spacing: 0.08em; }
+
+    /* ══ FOOTER ══ */
+    footer {
+      margin-top: 4rem;
+      background: var(--ink);
+      color: #555;
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      border-top: 1px solid #2a2a2a;
+    }
+
+    footer span { color: var(--gold); }
+
+    /* ══ RESPONSIVE ══ */
+    @media (max-width: 768px) {
+      header { padding: 0 1.2rem; }
+      nav { display: none; }
+      .hero { height: 360px; padding: 2rem 1.5rem; }
+      .hero h2 { font-size: 2.2rem; }
+      .hero-deco { font-size: 6rem; }
+      .section { padding: 2rem 1.2rem; }
+      .cat-nav { padding: 0 1rem; }
+      .about-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="site-name">
+    <h1>熊本暮らし</h1>
+    <span>Kumamoto Life Journal</span>
+  </div>
+  <nav>
+    <a href="#" onclick="showSection('home')" class="active" id="nav-home">🏠 首頁</a>
+    <a href="#" onclick="showSection('food')"  id="nav-food">🍜 食</a>
+    <a href="#" onclick="showSection('cloth')" id="nav-cloth">👘 衣</a>
+    <a href="#" onclick="showSection('house')" id="nav-house">🏡 住</a>
+    <a href="#" onclick="showSection('move')"  id="nav-move">🚌 行</a>
+    <a href="#" onclick="showSection('edu')"   id="nav-edu">📚 育</a>
+    <a href="#" onclick="showSection('play')"  id="nav-play">🎉 樂</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="hero-section">
+  <div class="hero-bg-pattern"></div>
+  <div class="hero-deco">熊本</div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">Kumamoto Life Journal</div>
+    <h2>熊本の暮らし<br>記録帖</h2>
+    <p>記錄在熊本的食衣住行育樂，每一天都是值得珍藏的風景。</p>
+  </div>
+</section>
+
+<!-- CATEGORY NAV -->
+<div class="cat-nav">
+  <button class="cat-btn active" onclick="showSection('home')"  id="cat-home"><span class="cat-icon">🏠</span>首頁</button>
+  <button class="cat-btn"        onclick="showSection('food')"  id="cat-food"><span class="cat-icon">🍜</span>食・グルメ</button>
+  <button class="cat-btn"        onclick="showSection('cloth')" id="cat-cloth"><span class="cat-icon">👘</span>衣・ショッピング</button>
+  <button class="cat-btn"        onclick="showSection('house')" id="cat-house"><span class="cat-icon">🏡</span>住・暮らし</button>
+  <button class="cat-btn"        onclick="showSection('move')"  id="cat-move"><span class="cat-icon">🚌</span>行・交通</button>
+  <button class="cat-btn"        onclick="showSection('edu')"   id="cat-edu"><span class="cat-icon">📚</span>育・文化</button>
+  <button class="cat-btn"        onclick="showSection('play')"  id="cat-play"><span class="cat-icon">🎉</span>樂・體驗</button>
+</div>
+
+<main>
+
+<!-- ══ HOME ══ -->
+<div class="section visible" id="sec-home">
+  <div class="about-grid">
+    <div class="about-text">
+      <div class="section-label" style="margin-bottom:0.5rem">About this site</div>
+      <div class="section-title" style="font-family:'Shippori Mincho',serif;font-size:1.6rem;margin-bottom:1.2rem">關於這個網站</div>
+      <p>這裡是我記錄熊本生活的地方。從阿蘇的壯闊火山到天草的蔚藍海岸，從熊本城下的老街小館到隱藏在山間的溫泉旅宿，用文字與影像留住每一個值得珍藏的瞬間。</p>
+      <p>六大分類涵蓋生活的每個面向：美食探索、購物穿搭、住宿推薦、腳踏車路線、文化體驗、景點娛樂。</p>
+    </div>
+    <div class="about-cats">
+      <div class="about-cat" onclick="showSection('food')">
+        <div class="about-cat-icon">🍜</div>
+        <div><div style="font-weight:700">食</div><div class="about-cat-label">FOOD</div></div>
+      </div>
+      <div class="about-cat" onclick="showSection('cloth')">
+        <div class="about-cat-icon">👘</div>
+        <div><div style="font-weight:700">衣</div><div class="about-cat-label">FASHION</div></div>
+      </div>
+      <div class="about-cat" onclick="showSection('house')">
+        <div class="about-cat-icon">🏡</div>
+        <div><div style="font-weight:700">住</div><div class="about-cat-label">HOUSING</div></div>
+      </div>
+      <div class="about-cat" onclick="showSection('move')">
+        <div class="about-cat-icon">🚌</div>
+        <div><div style="font-weight:700">行</div><div class="about-cat-label">TRANSPORT</div></div>
+      </div>
+      <div class="about-cat" onclick="showSection('edu')">
+        <div class="about-cat-icon">📚</div>
+        <div><div style="font-weight:700">育</div><div class="about-cat-label">CULTURE</div></div>
+      </div>
+      <div class="about-cat" onclick="showSection('play')">
+        <div class="about-cat-icon">🎉</div>
+        <div><div style="font-weight:700">樂</div><div class="about-cat-label">LEISURE</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 食 FOOD ══ -->
+<div class="section" id="sec-food">
+  <div class="section-header">
+    <div class="section-icon-big">🍜</div>
+    <div class="section-meta">
+      <div class="section-label">Food · グルメ</div>
+      <div class="section-title">食・グルメ</div>
+    </div>
+    <div class="section-count">示範文章 · 請替換內容</div>
+  </div>
+  <div class="card-grid">
+    <!-- ★ 食の記事カード ここから -->
+    <div class="card" onclick="openModal('食の記録', '馬刺し初體驗', '在熊本第一次吃到正宗的馬刺し，入口即化的口感讓人驚豔。搭配薑蒜和醬油，是熊本最引以為傲的鄉土料理。', 'XXXXXXXX', '熊本市中央区')">
+      <div class="card-thumb food">🐴<span class="card-tag tag-food">鄉土料理</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.03.15</div>
+        <div class="card-title">初めての馬刺し｜第一次吃馬刺</div>
+        <div class="card-desc">在熊本第一次吃到正宗馬刺し，入口即化的口感令人驚豔…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 熊本市中央区</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <div class="card" onclick="openModal('食の記録', '辛子蓮根と太平燕', '辛子蓮根是熊本最具代表性的特產之一，外皮酥脆、內餡帶有芥末辣香。太平燕則是熊本獨有的春雨湯，深受當地人喜愛。', 'XXXXXXXX', '上通アーケード')">
+      <div class="card-thumb food">🌿<span class="card-tag tag-food">特產</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.03.22</div>
+        <div class="card-title">辛子蓮根と太平燕を食べ比べ</div>
+        <div class="card-desc">熊本代表性特產完全制覇！辛子蓮根的酥脆芥末香與太平燕的溫潤湯頭…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 上通アーケード</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <div class="card" onclick="openModal('食の記録', '阿蘇の高森田楽', '在阿蘇高森品嚐傳統田楽料理，圍爐裏旁燒烤豆腐與根菜類，是秋冬限定的珍貴體驗。', 'XXXXXXXX', '阿蘇郡高森町')">
+      <div class="card-thumb food">🔥<span class="card-tag tag-food">體驗</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.04.05</div>
+        <div class="card-title">阿蘇高森の田楽｜圍爐裏燒烤</div>
+        <div class="card-desc">在阿蘇高森的百年老屋，圍爐裏旁品嚐傳統田楽料理…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 阿蘇郡高森町</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <!-- ★ 食の記事カード ここまで -->
+  </div>
+</div>
+
+<!-- ══ 衣 CLOTH ══ -->
+<div class="section" id="sec-cloth">
+  <div class="section-header">
+    <div class="section-icon-big">👘</div>
+    <div class="section-meta">
+      <div class="section-label">Fashion · ショッピング</div>
+      <div class="section-title">衣・ショッピング</div>
+    </div>
+    <div class="section-count">示範文章 · 請替換內容</div>
+  </div>
+  <div class="card-grid">
+    <div class="card" onclick="openModal('衣の記録', '鶴屋百貨探店', '熊本最大百貨公司鶴屋，定期舉辦各地物産展，是挖掘日本各地名品的好地方。', 'XXXXXXXX', '鶴屋百貨')">
+      <div class="card-thumb cloth">🏬<span class="card-tag tag-cloth">百貨</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.03.18</div>
+        <div class="card-title">鶴屋百貨で物産展巡り</div>
+        <div class="card-desc">熊本最大的百貨公司，定期舉辦全國物産展，這次發現了好多九州限定品…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 熊本市中央区</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <div class="card" onclick="openModal('衣の記録', '上通・下通アーケード', '熊本最熱鬧的商店街，從潮流服飾到傳統工藝品一應俱全，是週末散步的好去處。', 'XXXXXXXX', '上通・下通')">
+      <div class="card-thumb cloth">🛍️<span class="card-tag tag-cloth">商店街</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.04.01</div>
+        <div class="card-title">上通・下通アーケード完全攻略</div>
+        <div class="card-desc">熊本最繁華的商店街，從流行服飾到工藝品都找得到，週末必訪…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 上通・下通</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 住 HOUSE ══ -->
+<div class="section" id="sec-house">
+  <div class="section-header">
+    <div class="section-icon-big">🏡</div>
+    <div class="section-meta">
+      <div class="section-label">Housing · 暮らし</div>
+      <div class="section-title">住・暮らし</div>
+    </div>
+    <div class="section-count">示範文章 · 請替換內容</div>
+  </div>
+  <div class="card-grid">
+    <div class="card" onclick="openModal('住の記録', '黒川温泉の宿', '黒川温泉是九州最受歡迎的溫泉鄉之一，小小的溫泉街中藏著數十間各具特色的旅館，入湯手形可以跨館泡湯。', 'XXXXXXXX', '黒川温泉')">
+      <div class="card-thumb house">♨️<span class="card-tag tag-house">溫泉旅宿</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.03.28</div>
+        <div class="card-title">黒川温泉で一泊｜入湯手形體驗</div>
+        <div class="card-desc">九州最具人氣的溫泉鄉，拿著入湯手形跨館泡湯，療癒指數滿分…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 阿蘇郡南小国町</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <div class="card" onclick="openModal('住の記録', '天草の民宿', '在天草的家庭式民宿住了兩晚，大量新鮮海鮮料理加上親切的待客之道，是背包旅行的絕佳選擇。', 'XXXXXXXX', '天草市')">
+      <div class="card-thumb house">🌊<span class="card-tag tag-house">民宿</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.04.10</div>
+        <div class="card-title">天草の民宿｜海の幸と温かいおもてなし</div>
+        <div class="card-desc">天草的家庭式民宿，滿滿的新鮮海鮮與溫暖人情味…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 天草市</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 行 MOVE (TRANSPORT) ══ -->
+<div class="section" id="sec-move">
+  <div class="section-header">
+    <div class="section-icon-big">🚌</div>
+    <div class="section-meta">
+      <div class="section-label">Transport · 交通</div>
+      <div class="section-title">行・交通移動</div>
+    </div>
+    <div class="section-count">示範文章 · 請替換內容</div>
+  </div>
+  <div class="card-grid">
+    <div class="card" onclick="openModal('行の記録', '熊本市電完全指南', '熊本市電是市內最便利的交通工具，從熊本站到通町筋只需15分鐘，IC卡可直接使用，觀光客必備知識。', 'XXXXXXXX', '熊本市内')">
+      <div class="card-thumb move">🚃<span class="card-tag tag-move">市電</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.03.16</div>
+        <div class="card-title">熊本市電完全ガイド｜路面電車の旅</div>
+        <div class="card-desc">熊本市內最便利的路面電車，一日券划算又方便，觀光必備…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 熊本市内</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <div class="card" onclick="openModal('行の記録', '阿蘇へのアクセス', '從熊本站到阿蘇，可以搭乘JR豊肥本線，也可以選擇租車享受自駕的自由。各種交通方式比較整理。', 'XXXXXXXX', '熊本〜阿蘇')">
+      <div class="card-thumb move">🚗<span class="card-tag tag-move">交通攻略</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.03.30</div>
+        <div class="card-title">熊本から阿蘇へ｜交通手段まとめ</div>
+        <div class="card-desc">電車、巴士、自駕各方案比較，附時刻表與費用整理…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 熊本〜阿蘇</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <div class="card" onclick="openModal('行の記録', '天草への船旅', '從三角港搭乘天草寶島ライン前往天草，約30分鐘的航程可以欣賞天草灘的美麗海景。', 'XXXXXXXX', '三角港〜天草')">
+      <div class="card-thumb move">⛴️<span class="card-tag tag-move">渡輪</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.04.09</div>
+        <div class="card-title">三角港から天草へ｜海の上の30分</div>
+        <div class="card-desc">搭船前往天草，海風吹拂、島嶼點點，比開車更有旅行的情調…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 三角港〜天草</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 育 EDU ══ -->
+<div class="section" id="sec-edu">
+  <div class="section-header">
+    <div class="section-icon-big">📚</div>
+    <div class="section-meta">
+      <div class="section-label">Culture · 文化</div>
+      <div class="section-title">育・文化體驗</div>
+    </div>
+    <div class="section-count">示範文章 · 請替換內容</div>
+  </div>
+  <div class="card-grid">
+    <div class="card" onclick="openModal('育の記録', '熊本城の歴史', '熊本城是日本三大名城之一，2016年地震後持續復原中。從加藤神社眺望天守閣，感受歷史的厚重與重生的力量。', 'XXXXXXXX', '熊本城')">
+      <div class="card-thumb edu">🏯<span class="card-tag tag-edu">歷史</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.03.20</div>
+        <div class="card-title">熊本城復興の今｜加藤清正の遺産</div>
+        <div class="card-desc">日本三大名城之一，震後重建中的熊本城，見證了日本人的韌性與精神…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 熊本城公園</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <div class="card" onclick="openModal('育の記録', '阿蘇火山博物館', '阿蘇火山博物館詳細介紹了阿蘇的火山地質與生態，館內的大螢幕實境播放是必看亮點。', 'XXXXXXXX', '阿蘇市')">
+      <div class="card-thumb edu">🌋<span class="card-tag tag-edu">自然科學</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.04.03</div>
+        <div class="card-title">阿蘇火山博物館｜活火山のすべて</div>
+        <div class="card-desc">深入了解阿蘇火山的奧秘，大螢幕實境影像令人震撼…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 阿蘇市</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 樂 PLAY ══ -->
+<div class="section" id="sec-play">
+  <div class="section-header">
+    <div class="section-icon-big">🎉</div>
+    <div class="section-meta">
+      <div class="section-label">Leisure · 体験・サイクリング</div>
+      <div class="section-title">樂・景點體驗</div>
+    </div>
+    <div class="section-count">示範文章 · 請替換內容</div>
+  </div>
+
+  <!-- 🚴 腳踏車路線地圖 -->
+  <div style="margin-bottom:2.5rem">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1.2rem;padding-bottom:0.8rem;border-bottom:1px solid var(--mist)">
+      <span style="font-size:1.4rem">🚴</span>
+      <div>
+        <div style="font-size:0.65rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:2px">Cycling Routes</div>
+        <div style="font-family:'Shippori Mincho',serif;font-size:1.1rem;font-weight:600">熊本腳踏車路線地圖</div>
+      </div>
+    </div>
+    <div class="route-pills" id="routePills"></div>
+    <div id="cycling-map"></div>
+    <div class="card-grid" style="margin-top:1.5rem" id="routeCards"></div>
+  </div>
+
+  <!-- 其他樂の記事 -->
+  <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1.2rem;padding-bottom:0.8rem;border-bottom:1px solid var(--mist)">
+    <span style="font-size:1.4rem">🎡</span>
+    <div>
+      <div style="font-size:0.65rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:2px">Sightseeing & Activities</div>
+      <div style="font-family:'Shippori Mincho',serif;font-size:1.1rem;font-weight:600">景點・體驗・祭典</div>
+    </div>
+  </div>
+  <div class="card-grid">
+    <div class="card" onclick="openModal('樂の記録', '草千里ヶ浜の乗馬', '在阿蘇草千里的廣闊草原上騎馬，火山口為背景，是難以忘懷的體驗。每匹馬都有專屬名字，很有個性！', 'XXXXXXXX', '阿蘇市草千里')">
+      <div class="card-thumb play">🐴<span class="card-tag tag-play">體驗</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.03.25</div>
+        <div class="card-title">草千里ヶ浜で乗馬体験</div>
+        <div class="card-desc">在阿蘇火山口前的廣闊草原騎馬，壯觀景色配上馬背上的顛簸感…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 阿蘇市草千里</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <div class="card" onclick="openModal('樂の記録', '天草イルカウォッチング', '天草的海豚賞覽是九州最受歡迎的海上活動，在船上親眼目睹野生海豚在船頭跳躍的震撼畫面！', 'XXXXXXXX', '天草市五和町')">
+      <div class="card-thumb play">🐬<span class="card-tag tag-play">自然</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.04.08</div>
+        <div class="card-title">天草でイルカウォッチング！</div>
+        <div class="card-desc">在天草的海上親眼目睹野生海豚！牠們在船頭競速、躍出水面…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 天草市五和町</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+    <div class="card" onclick="openModal('樂の記録', '水前寺成趣園', '水前寺成趣園是熊本市內的日本庭園，以阿蘇伏流水形成的池泉為中心，四季景色各異其趣。', 'XXXXXXXX', '水前寺公園')">
+      <div class="card-thumb play">🌸<span class="card-tag tag-play">庭園</span></div>
+      <div class="card-body">
+        <div class="card-date">2025.04.12</div>
+        <div class="card-title">水前寺成趣園｜四季折々の美</div>
+        <div class="card-desc">熊本市內的日本庭園，阿蘇伏流水湧出形成的清澈池泉，春天櫻花特別美…</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-loc">📍 熊本市中央区水前寺</div>
+        <div>▶ 影片</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <p>熊本暮らし記録帖 &nbsp;|&nbsp; <span>Kumamoto Life Journal</span> &nbsp;|&nbsp; Made with ♡ in Kumamoto</p>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">タイトル</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <iframe class="modal-video" id="modalVideo"
+      src="" frameborder="0"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+      allowfullscreen></iframe>
+    <div class="modal-info">
+      <div class="modal-desc" id="modalDesc"></div>
+      <div class="modal-meta">
+        <span id="modalCat"></span>
+        <span id="modalLoc"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// ★ 腳踏車路線 YouTube 影片 ID 設定區 ★
+// 將每條路線的 youtubeId 換成你自己的影片 ID
+const CYCLING_YOUTUBE_IDS = {
+  aso_loop:      'XXXXXXXX',   // 阿蘇火山環山路線
+  kumamoto_city: 'XXXXXXXX',   // 熊本城市中心路線
+  amakusa_sea:   'XXXXXXXX',   // 天草海岸線路線
+  kikuchi:       'XXXXXXXX',   // 菊池渓谷森林路線
+  aso_highland:  'XXXXXXXX',   // 阿蘇草原高原路線
+};
+// ══════════════════════════════════════════════════
+
+const cyclingRoutes = [
+  {
+    id: 1, key: 'aso_loop',
+    name: '阿蘇火山環山路線', nameJP: '阿蘇外輪山ルート',
+    difficulty: '高難度', distance: '82 km', elevation: '↑1,450 m',
+    desc: '挑戰阿蘇外輪山，壯觀火山景色',
+    color: '#b85c5c',
+    coords: [[32.8843,131.0896],[32.9200,131.1200],[32.9500,131.1600],[32.9700,131.2000],[32.9500,131.2400],[32.9000,131.2600],[32.8600,131.2300],[32.8400,131.1800],[32.8500,131.1300],[32.8843,131.0896]],
+    center: [32.9100,131.1800], zoom: 11
+  },
+  {
+    id: 2, key: 'kumamoto_city',
+    name: '熊本城市中心路線', nameJP: '熊本城下町ルート',
+    difficulty: '入門', distance: '18 km', elevation: '↑80 m',
+    desc: '從熊本城出發，途經水前寺公園',
+    color: '#4e6e40',
+    coords: [[32.8060,130.7060],[32.8000,130.7100],[32.7900,130.7200],[32.7830,130.7350],[32.7780,130.7500]],
+    center: [32.7950,130.7200], zoom: 13
+  },
+  {
+    id: 3, key: 'amakusa_sea',
+    name: '天草海岸線路線', nameJP: '天草シーサイドルート',
+    difficulty: '中難度', distance: '65 km', elevation: '↑720 m',
+    desc: '沿著天草海岸騎行，蔚藍大海與島嶼風光',
+    color: '#3a6e8a',
+    coords: [[32.4600,130.1900],[32.4200,130.1600],[32.3800,130.1300],[32.3400,130.1000],[32.3000,130.0800],[32.2700,130.0600]],
+    center: [32.3800,130.1200], zoom: 11
+  },
+  {
+    id: 4, key: 'kikuchi',
+    name: '菊池渓谷森林路線', nameJP: '菊池渓谷グリーンルート',
+    difficulty: '中難度', distance: '45 km', elevation: '↑550 m',
+    desc: '穿越蓊鬱森林與清澈溪谷',
+    color: '#7a5a2a',
+    coords: [[32.9800,130.9600],[32.9900,130.9800],[33.0000,131.0000],[33.0100,131.0200],[33.0200,131.0400]],
+    center: [33.0000,131.0000], zoom: 12
+  },
+  {
+    id: 5, key: 'aso_highland',
+    name: '阿蘇草原高原路線', nameJP: '阿蘇草千里ルート',
+    difficulty: '中難度', distance: '38 km', elevation: '↑620 m',
+    desc: '穿越阿蘇廣闊草原，感受高原開闊感',
+    color: '#6a4e7e',
+    coords: [[32.8843,131.0896],[32.8700,131.0600],[32.8600,131.0300],[32.8500,131.0000],[32.8400,130.9700]],
+    center: [32.8650,131.0300], zoom: 12
+  }
+];
+
+// ── SECTION SWITCHING ──
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('.cat-btn, nav a').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('visible');
+  document.getElementById('cat-' + id)?.classList.add('active');
+  document.getElementById('nav-' + id)?.classList.add('active');
+
+  if (id === 'play') setTimeout(initMap, 100);
+  return false;
+}
+
+// ── MODAL ──
+function openModal(cat, title, desc, ytId, loc) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalDesc').textContent = desc;
+  document.getElementById('modalCat').textContent = '📂 ' + cat;
+  document.getElementById('modalLoc').textContent = '📍 ' + loc;
+  const src = ytId && ytId !== 'XXXXXXXX'
+    ? `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`
+    : '';
+  document.getElementById('modalVideo').src = src;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.getElementById('modalVideo').src = '';
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+// ── MAP ──
+let mapInit = false;
+let leafMap, polylines = {}, activeId = null;
+
+function initMap() {
+  if (mapInit) return;
+  mapInit = true;
+
+  leafMap = L.map('cycling-map', { center: [32.8500, 130.9800], zoom: 10 });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors', maxZoom: 18
+  }).addTo(leafMap);
+
+  // Pills
+  const pillContainer = document.getElementById('routePills');
+  // Cards
+  const cardContainer = document.getElementById('routeCards');
+
+  cyclingRoutes.forEach(r => {
+    const ytId = CYCLING_YOUTUBE_IDS[r.key];
+
+    // Polyline
+    const poly = L.polyline(r.coords, { color: r.color, weight: 4, opacity: 0.55 }).addTo(leafMap);
+    poly.on('click', () => selectRoute(r.id));
+    polylines[r.id] = poly;
+
+    // Marker
+    const icon = L.divIcon({
+      html: `<div style="width:10px;height:10px;border-radius:50%;background:${r.color};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.4)"></div>`,
+      className: '', iconSize: [10,10], iconAnchor: [5,5]
+    });
+    L.marker(r.coords[0], { icon }).addTo(leafMap).on('click', () => selectRoute(r.id));
+
+    // Pill
+    const pill = document.createElement('div');
+    pill.className = 'route-pill';
+    pill.id = `pill-${r.id}`;
+    pill.innerHTML = `<div class="pill-dot" style="background:${r.color}"></div>${r.name}`;
+    pill.addEventListener('click', () => selectRoute(r.id));
+    pillContainer.appendChild(pill);
+
+    // Card
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = `rcard-${r.id}`;
+    card.innerHTML = `
+      <div class="card-thumb move" style="font-size:3rem">🚴<span class="card-tag tag-move">${r.difficulty}</span></div>
+      <div class="card-body">
+        <div class="card-title">${r.name}</div>
+        <div class="card-desc" style="font-size:0.72rem;color:#aaa;margin-bottom:0.5rem">${r.nameJP}</div>
+        <div style="display:flex;gap:1rem;font-size:0.72rem;color:#888">
+          <span>📍 ${r.distance}</span><span>⛰ ${r.elevation}</span>
+        </div>
+      </div>
+      <div class="card-footer"><div>${r.desc}</div><div>▶ 影片</div></div>
+    `;
+    card.addEventListener('click', () => {
+      selectRoute(r.id);
+      openModal('行の記録', r.name, r.desc, ytId, '熊本県');
+    });
+    cardContainer.appendChild(card);
+  });
+}
+
+function selectRoute(id) {
+  if (activeId) {
+    polylines[activeId]?.setStyle({ weight: 4, opacity: 0.55 });
+    document.getElementById(`pill-${activeId}`)?.classList.remove('active');
+    document.getElementById(`rcard-${activeId}`)?.style.removeProperty('border-color');
+  }
+  activeId = id;
+  const r = cyclingRoutes.find(x => x.id === id);
+  polylines[id]?.setStyle({ weight: 6, opacity: 1 });
+  document.getElementById(`pill-${id}`)?.classList.add('active');
+  const card = document.getElementById(`rcard-${id}`);
+  if (card) card.style.borderColor = r.color;
+  leafMap.flyTo(r.center, r.zoom, { duration: 1.2 });
+}
+</script>
+</body>
+</html>
